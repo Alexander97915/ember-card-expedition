@@ -18,11 +18,15 @@ Object.assign(CAMPAIGN_ENEMIES,{
  gobGuard:{...CAMPAIGN_ENEMIES.knight,name:'重甲地精守衛',family:'goblin',mechanic:'ward',trait:'護衛：每第 3 次行動為存活同伴恢復 1 層弱點護盾'},
  iceAcolyte:{...CAMPAIGN_ENEMIES.frostScout,name:'冰霧祭司',art:'skeletonMage',variant:'',family:'skeleton',mechanic:'ward',trait:'霜壁：每第 3 次行動為同伴恢復 1 層護盾'},
  emberArcher:{...CAMPAIGN_ENEMIES.emberHunter,name:'熔焰弩手',max:95,base:16,interval:3200,enrageAt:0,trait:'烈弩：每 3.2 秒射擊一次'},
- forestCaptain:{...CAMPAIGN_ENEMIES.watcher,name:'灰燼堡壘統領',max:130,base:16,bossPattern:'fortress',trait:'盾陣：半血時全體恢復護盾；每第 4 次行動蓄力橫斬，破盾或暈眩可打斷'},
- boneLord:{...CAMPAIGN_ENEMIES.skeletonMage,name:'亡骨大祭司',max:150,base:15,mechanic:'revive',bossPattern:'bone',trait:'復生衛兵；半血時召喚一名衛兵；每第 4 次行動蓄力暗潮，可打斷'},
- flameWarden:{...CAMPAIGN_ENEMIES.emberKnight,name:'赤焰典獄長',max:200,base:22,bossPattern:'flame',trait:'半血召喚熔焰弩手；每第 4 次行動蓄力烈焰，可用破盾或暈眩打斷'}
+ forestCaptain:{...CAMPAIGN_ENEMIES.watcher,name:'灰燼堡壘統領',max:130,base:16,bossPattern:'fortress',trait:'半血重整全體護盾；破陣重擊瞄準最前方的存活隊員，自身護盾剩一半以下時威力降低'},
+ boneLord:{...CAMPAIGN_ENEMIES.skeletonMage,name:'亡骨大祭司',max:150,base:15,mechanic:'revive',bossPattern:'bone',trait:'半血召喚衛兵；存活的骷髏衛兵強化亡骨暗潮，減速可降低威力'},
+ flameWarden:{...CAMPAIGN_ENEMIES.emberKnight,name:'赤焰典獄長',max:200,base:22,bossPattern:'flame',trait:'半血召喚熔焰弩手；赤焰灼刑命中造成灼燒，減速可降低威力'}
 });
-for(const [key,pattern] of [['gobKing','war'],['frostBoss','frost'],['dragon','dragon']]){CAMPAIGN_ENEMIES[key].bossPattern=pattern;CAMPAIGN_ENEMIES[key].trait+='；半血階段轉換；每第 4 次行動蓄力全隊大招（破盾／暈眩打斷）'}
+for(const [key,pattern,trait] of [
+ ['gobKing','war','存活的小地精強化戰爭號令，減速可降低威力'],
+ ['frostBoss','frost','半血重整全體護盾；灼燒可降低極寒風暴威力'],
+ ['dragon','dragon','半血召喚熔火援軍；25% 生命時進入終焉階段，燼龍吐息加快並強化，減速可降低威力']
+]){CAMPAIGN_ENEMIES[key].bossPattern=pattern;CAMPAIGN_ENEMIES[key].trait+='；'+trait}
 Object.assign(CAMPAIGN_ENEMIES,{
  forestWolf:{name:'苔影森林狼',kind:'forestWolf',family:'beast',art:'hunter',weak:['pierce','fire','ice'],max:48,base:7,shield:3,interval:3500,mechanic:'pack',attackAttr:'pierce',trait:'群獵：每名其他存活森林狼使傷害 +10%，最多 +20%'},
  venomSpider:{name:'翠毒蜘蛛',kind:'venomSpider',family:'beast',art:'hunter',weak:['slash','fire','light'],max:42,base:5,shield:2,interval:4300,mechanic:'venom',attackAttr:'pierce',trait:'毒牙：造成實際生命傷害後，中毒每秒 1 傷害、持續 4 秒；重複命中刷新，不疊層'},
@@ -72,7 +76,7 @@ function delayEnemyAttack(n){setEnemyAttackDue(Math.max(enemyAttackDue()||0,n))}
 function monsterMessage(text){s.monsterNotice={text,until:s.auto.clock+4000};log(text)}
 function makeEncounterEnemy(key,type,scale=1){const def=CAMPAIGN_ENEMIES[key],id=s.enemyNextId++;recordBestiary(key,'seen');return {...def,id,catalogKey:key,hp:Math.round(def.max*scale),max:Math.round(def.max*scale),base:Math.max(2,Math.round(def.base*scale)),weak:[...def.weak],type,shieldMax:def.shield,broken:false,known:[...(s.discoveries[def.name]||[])],intent:0,target:0,aoe:false,status:{},attackCount:0,noSweep:!['gobKing','dragon','frostBoss','watcher'].includes(key)}}
 function beginEncounter(type){s.enemyNextId=1;s.encounterType=type;s.monsterNotice=null;const stage=currentStage(),key=stage.type===type?stage.enemy:type==='首領'?'watcher':type==='精英'?'knight':'gobWarrior';s.enemies=[makeEncounterEnemy(key,type,stage.scale||1),...(stage.type===type?stage.adds||[]:[]).map((k,i)=>makeEncounterEnemy(k,type,stage.addScales?.[i]||stage.addScale||1))];s.enemy=s.enemies[0];s.targetEnemyId=s.enemy.id}
-function restoreEncounter(t){if(!t.enemy)return;if(!Array.isArray(t.enemies)||!t.enemies.length)t.enemies=[t.enemy];let selected=t.enemies.find(e=>e.id===t.targetEnemyId)||t.enemies.find(e=>e.id===t.enemy.id)||t.enemies[0];if(selected.id===t.enemy.id)Object.assign(selected,t.enemy);t.enemy=selected;t.enemies.forEach((e,i)=>{const def=Object.values(CAMPAIGN_ENEMIES).find(d=>d.name===e.name);if(def){e.weak=[...def.weak];e.known=(e.known||[]).filter(a=>e.weak.includes(a));if(t.discoveries?.[e.name])t.discoveries[e.name]=t.discoveries[e.name].filter(a=>e.weak.includes(a));}if(def?.bossPattern)e.bossPattern??=def.bossPattern;if(def?.control){e.control=def.control;e.controlEvery=def.controlEvery;e.controlDuration=def.controlDuration;e.trait=def.trait;}e.id??=i+1;e.status??={};e.attackCount??=0;e.nextAttack??=t.auto?.enemyAt||4800});t.enemyNextId=Math.max(t.enemyNextId||1,...t.enemies.map(e=>e.id+1));t.targetEnemyId=selected.id;t.encounterType??=t.enemy.type}
+function restoreEncounter(t){if(!t.enemy)return;if(!Array.isArray(t.enemies)||!t.enemies.length)t.enemies=[t.enemy];let selected=t.enemies.find(e=>e.id===t.targetEnemyId)||t.enemies.find(e=>e.id===t.enemy.id)||t.enemies[0];if(selected.id===t.enemy.id)Object.assign(selected,t.enemy);t.enemy=selected;t.enemies.forEach((e,i)=>{const def=Object.values(CAMPAIGN_ENEMIES).find(d=>d.name===e.name);if(def){e.weak=[...def.weak];e.known=(e.known||[]).filter(a=>e.weak.includes(a));if(t.discoveries?.[e.name])t.discoveries[e.name]=t.discoveries[e.name].filter(a=>e.weak.includes(a));}if(def?.bossPattern){e.bossPattern??=def.bossPattern;if(!e.areaBossId)e.trait=def.trait;}if(def?.control){e.control=def.control;e.controlEvery=def.controlEvery;e.controlDuration=def.controlDuration;e.trait=def.trait;}e.id??=i+1;e.status??={};e.attackCount??=0;e.nextAttack??=t.auto?.enemyAt||4800});t.enemyNextId=Math.max(t.enemyNextId||1,...t.enemies.map(e=>e.id+1));t.targetEnemyId=selected.id;t.encounterType??=t.enemy.type}
 function selectEnemy(id){if(s.phase!=='battle'||busy||sceneMotion)return;const enemy=livingEnemies().find(e=>e.id===id);if(!enemy)return;s.enemy=enemy;s.targetEnemyId=id;render()}
 function ensureEnemyTarget(){if(s.enemy.hp>0)return;const next=livingEnemies()[0];if(next){s.enemy=next;s.targetEnemyId=next.id}}
 function spawnEnemy(key){if(livingEnemies().length>=4||enemyRoster().length>=9)return null;const unit=makeEncounterEnemy(key,s.encounterType),factor=s.encounterType==='首領'?2.3:s.encounterType==='精英'?2.2:2;unit.hp=unit.max=Math.round(unit.max*factor);unit.nextAttack=s.auto.clock+(unit.interval||4800);s.enemies.push(unit);withEnemy(unit,()=>planEnemy());return unit}
@@ -81,11 +85,83 @@ function resolveEnemyDeaths(){let e;while((e=enemyRoster().find(unit=>unit.hp<=0
  if(e.mechanic==='split'){for(let i=0;i<2;i++){const child=spawnEnemy('slimeChild');if(child)child.warriorNoSoul=true;}monsterMessage(e.name+'分裂成兩隻小史萊姆！')}
  if(e.mechanic==='explode'&&!consumeMageRockWall(e.name+' · 死亡爆炸')){if(livingTitan())hurtTitan(e.explosion||8);for(const i of alive())hurtByMonster(s.party[i],e.explosion||8);monsterMessage(e.name+'死亡爆炸！全隊承受 '+(e.explosion||8)+' 傷害（護甲可抵消）。')}
  }if(!alive().length){s.phase='dead';return}if(typeof finishAreaBossDeaths==='function')finishAreaBossDeaths();ensureEnemyTarget()}
-function enemySpecialAction(e){if(typeof areaBossSpecialAction==='function'&&areaBossSpecialAction(e))return true;if(typeof regionRosterAction==='function'&&regionRosterAction(e))return true;if(typeof regionSpecialAction==='function'&&regionSpecialAction(e))return true;const count=(e.attackCount||0)+1;
- if(e.bossPattern){
-  if(e.charging){e.charging=false;if(consumeMageRockWall(e.name+' · 蓄力大招'))return true;if(livingTitan())hurtTitan(Math.ceil(e.base*.8));const hits=alive().map(i=>hurtByMonster(s.party[i],Math.ceil(e.base*.8),true,'蓄力大招'));s.auto.specialReactionHits=hits;monsterMessage(e.name+'釋放蓄力大招！全隊承受傷害。');hits.forEach(hit=>{const p=s.party[hit.slot];skillAfterHurt(p,hit.blocked);applyMonsterOnHit(e,p,hit.actual)});if(!alive().length)s.phase='dead';return true}
-  if(count%4===0){e.charging=true;monsterMessage(e.name+'正在蓄力！下次行動攻擊全隊；破盾或暈眩可打斷。');return true}
+const STRATEGIC_BOSS = {
+ war: {period:[5,4], name:'戰爭號令', power:65, counter:'減速削弱'},
+ fortress: {period:[4,3], name:'破陣重擊', power:135, counter:'護盾剩一半時削弱'},
+ bone: {period:[5,4], name:'亡骨暗潮', power:55, counter:'減速削弱'},
+ frost: {period:[4,3], name:'極寒風暴', power:65, counter:'灼燒削弱'},
+ flame: {period:[5,3], name:'赤焰灼刑', power:85, counter:'減速削弱'},
+ dragon: {period:[4,3,2], name:'燼龍吐息', power:90, counter:'減速削弱'}
+};
+function strategicBossPhase(e){
+ if(e.bossPattern==='dragon'&&e.strategicFinalPhase)return 2;
+ return e.phaseTwo?1:0;
+}
+function updateStrategicBossPhase(e){
+ if(e.areaBossId||e.bossPattern!=='dragon'||e.strategicFinalPhase||!(e.hp>0&&e.max>0&&e.hp<=e.max*.25))return false;
+ e.strategicFinalPhase=true;
+ monsterMessage(e.name+'進入終焉階段！');
+ return true;
+}
+function strategicBossIntent(e){
+ const config=STRATEGIC_BOSS[e.bossPattern];
+ if(!config||e.areaBossId||e.rosterPending||e.regionTelegraph||e.trainingDummy||!e.charging||e.hp<=0)return '';
+ const seconds=Math.max(0,Math.ceil(((enemyAttackDue(e)??s.auto.clock)-s.auto.clock)/1000));
+ const phase=strategicBossPhase(e)===2?'終焉 · ':'';
+ const target=e.bossPattern==='fortress'?'前排':'全隊';
+ return '⚠ '+phase+config.name+' · '+seconds+' 秒 · '+target;
+}
+function strategicBossCounter(e){
+ const now=s.auto.clock;
+ switch(e.bossPattern){
+  case 'frost': return e.status.burnUntil>now?75:100;
+  case 'fortress': return e.shieldMax>0&&e.shield*2<=e.shieldMax?75:100;
+  case 'war':
+  case 'bone': return e.status.slowUntil>now?85:100;
+  case 'flame':
+  case 'dragon': return e.status.slowUntil>now?80:100;
+  default: return 100;
  }
+}
+function strategicBossAction(e,count){
+ const pattern=e.bossPattern,config=STRATEGIC_BOSS[pattern];
+ if(!config||e.areaBossId)return false;
+ updateStrategicBossPhase(e);
+ const phase=strategicBossPhase(e);
+ if(!e.charging){
+  if(count%config.period[phase]!==0)return false;
+  e.charging=true;
+  monsterMessage(e.name+'蓄力：'+config.name+'。破盾、暈眩或凍結可打斷，'+config.counter+'。');
+  return true;
+ }
+ e.charging=false;
+ const frontOnly=pattern==='fortress';
+ if(!frontOnly&&consumeMageRockWall(e.name+' · '+config.name))return true;
+ let power=config.power;
+ if(pattern==='war'||pattern==='bone'){
+  const kind=pattern==='war'?'gobMinion':'skeleton';
+  const allies=livingEnemies().filter(ally=>ally.id!==e.id&&ally.kind===kind);
+  power+=15*Math.min(2,allies.length);
+ }
+ if(pattern==='dragon')power+=10*phase;
+ const amount=Math.ceil(e.base*power*strategicBossCounter(e)/10000);
+ const live=alive(),targets=frontOnly?live.slice(0,1):live;
+ if(!frontOnly&&livingTitan())hurtTitan(amount);
+ const hits=targets.map(slot=>hurtByMonster(s.party[slot],amount,true,config.name));
+ s.auto.specialReactionHits=hits;
+ for(const hit of hits){
+  const hero=s.party[hit.slot];
+  skillAfterHurt(hero,hit.blocked);
+  applyMonsterOnHit(e,hero,hit.actual,pattern==='flame');
+ }
+ monsterMessage(e.name+'施放'+config.name+'！');
+ const survivors=alive();
+ if(!survivors.length)s.phase='dead';
+ else if(s.party[s.selected]?.hp<=0)s.selected=survivors[0];
+ return true;
+}
+function enemySpecialAction(e){if(typeof areaBossSpecialAction==='function'&&areaBossSpecialAction(e))return true;if(typeof regionRosterAction==='function'&&regionRosterAction(e))return true;if(typeof regionSpecialAction==='function'&&regionSpecialAction(e))return true;const count=(e.attackCount||0)+1;
+ if(strategicBossAction(e,count))return true;
  if(e.mechanic==='crystal'&&count%3===0){e.shield=Math.min(e.shieldMax,e.shield+2);monsterMessage(e.name+'重新結晶，恢復 2 層護盾。');return true}
  if(e.mechanic==='ward'&&count%3===0){for(const ally of livingEnemies())if(!ally.broken)ally.shield=Math.min(ally.shieldMax,ally.shield+1);monsterMessage(e.name+'展開護盾陣，全體恢復 1 層護盾。');return true}
  if(e.mechanic==='heal'&&count%2===0){const ally=livingEnemies().filter(x=>x.id!==e.id&&x.family==='goblin'&&x.hp<x.max).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(ally){const n=Math.min(ally.max-ally.hp,Math.ceil(ally.max*.18));ally.hp+=n;monsterMessage(e.name+'治療'+ally.name+'，恢復 '+n+' 生命。');return true}}
@@ -99,6 +175,7 @@ function tickMonsterStatuses(){let changed=tickPartyAilments();for(const e of [.
  if(e.hp>0&&tickBleed(e))changed=true;if(tickFireStatus(e))changed=true;if(e.hp>0&&tickWindErosion(e))changed=true;
  if(st.burnUntil>=now&&st.burnAt<=now){st.burnAt+=1000;const hpBefore=e.hp,total=Math.floor(st.burnDamage*(e.broken?1.5:1)*knightDuelMultiplier(e,st.burnOwner??2)),n=applyEnemyLifeDamage(e,total);countBattleStat('damage',n,st.burnOwner??2);recordPeriodicDamage(e,st.burnOwner??2,'灼燒',st.burnDamage,total,n,hpBefore,e.broken,(st.burnStacks||1)+' 層的本次合計跳傷');log(e.name+'灼燒 '+n+' 傷害。');changed=true}
  if(e.hp>0&&skillTick().changed)changed=true;
+ if(updateStrategicBossPhase(e))changed=true;
  });if(enemyRoster().some(e=>e.hp<=0&&!e.deathHandled)){victory();changed=true}return changed}
 function nextReadyEnemy(){return livingEnemies().filter(e=>!e.trainingDummy&&(typeof areaBossCanAct!=='function'||areaBossCanAct(e))&&enemyAttackDue(e)<=s.auto.clock&&!e.broken&&!(Math.max(e.status.stunUntil||0,e.status.freezeUntil||0)>s.auto.clock)).sort((a,b)=>enemyAttackDue(a)-enemyAttackDue(b))[0]}
 function interruptBoss(e){if(e.rosterPending){delete e.rosterPending;monsterMessage(e.name+'的蓄力被打斷！');return true;}if(typeof areaBossInterrupt==='function'&&areaBossInterrupt(e))return true;if(e.regionTelegraph){monsterMessage(e.name+'蓄能被打斷！');delete e.regionTelegraph;return true}if(!e.charging)return false;e.charging=false;monsterMessage(e.name+'蓄力被打斷！');return true}
@@ -112,13 +189,23 @@ function tickBossPhase(e){if(e.areaBossId&&typeof tickAreaBoss==='function')retu
  else{monsterMessage(e.name+'第二階段：戰爭號令！半血後狂暴，注意蓄力大招。')}
  return true}
 function monsterRosterHTML(){return `<div class="monster-roster"><div class="monster-roster-heading"><b>敵方 ${livingEnemies().length} 名</b><span>點選戰場上的敵人指定目標 · 全數擊敗才結算</span></div>${s.monsterNotice?.until>s.auto.clock?`<div class="monster-notice" role="status">✦ ${s.monsterNotice.text}</div>`:''}</div>`}
-function enemyFormationHTML(){const enemies=enemyRoster().filter(e=>!e.areaPart).filter(e=>e.hp>0||(e.areaBossId&&enemyRoster().some(p=>p.areaOwnerId===e.id&&(p.id===sceneMotion?.enemyId||sceneMotion?.targetHits?.some(h=>h.id===p.id))))||(typeof warriorVFXTargetsEnemy==='function'&&warriorVFXTargetsEnemy(e.id))||(typeof rangerVFXTargetsEnemy==='function'&&rangerVFXTargetsEnemy(e.id))||(typeof mageReplayTargetsEnemy==='function'&&mageReplayTargetsEnemy(e.id))||(typeof enemyDamageNumberActive==='function'&&enemyDamageNumberActive(e.id))||(typeof mageFireEventTargetsEnemy==='function'&&mageFireEventTargetsEnemy(e.id))||(typeof mageSchoolEventTargetsEnemy==='function'&&mageSchoolEventTargetsEnemy(e.id))||e.id===sceneMotion?.enemyId||sceneMotion?.targetHits?.some(h=>h.id===e.id));return `<div class="enemy-formation ${enemies.length===1?'single-enemy':'enemy-pack'}" style="--enemy-count:${enemies.length};--enemy-columns:${enemyFieldColumns(enemies)};--boss-battle-columns:${bossBattleColumns(enemies)}" aria-label="敵方隊伍">${enemies.map(unit=>{const e=typeof warriorExecutionEnemyView==='function'?warriorExecutionEnemyView(unit):unit;const m=sceneMotion,targetHit=m?.targetHits?.find(h=>h.id===e.id),active=m?.enemyId===e.id||!!targetHit,hit=active&&m?.kind==='attack'&&(targetHit?targetHit.damage:m.damage),attack=active&&m?.kind==='hurt',crit=active?(targetHit?.criticalHits??m?.criticalHits??0):0;return `<div class="opponent field-enemy ${s.targetEnemyId===e.id?'targeted':''} ${e.hp<=0?'corpse':''} ${hit?'enemy-hit':''} ${attack?'enemy-attack':''}" data-enemy-id="${e.id}" data-execution-target="${typeof warriorExecutionTargets==='function'&&warriorExecutionTargets(e)}" data-rank="${enemyFieldRank(e)}" data-boss-zoom="${bossBattleZoom(e)}" style="--boss-battle-zoom:${bossBattleZoom(e)};--boss-frame-span:${bossBattleFrameSpan(e)};--field-scale:${enemyFieldScale(e)};--field-occupied:${enemyFieldOccupied(e)};--enemy-head-room:${enemyFieldHeadRoom(e)}px"><div class="enemy-overhead"><div class="shield ${e.broken?'broken':''}" aria-label="${e.broken?'BREAK 破韌，受到傷害 ×1.5':'弱點護甲 '+e.shield+'/'+e.shieldMax+'，命中弱點可削減'}"><span class="${e.broken?'break-shield-label':'armor-shield-label'}">${e.broken?ailmentIconHTML('break','break-shield-icon')+'BREAK':enemyArmorIconHTML()+'<b class="enemy-armor-value">'+e.shield+'</b>'}</span><small>${e.broken?'傷害 ×1.5':'護甲'}</small></div><div class="weaknesses">${weaknessHTML(e)}</div></div><button class="enemy-sprite-target" onclick="selectEnemy(${e.id})" ${e.hp<=0||busy||sceneMotion?'disabled':''} aria-label="選取${e.name}${ailmentSummary(e,'enemy')?'，'+ailmentSummary(e,'enemy'):''}">${enemySpriteHTML(e,'field')}${typeof areaBossSpriteFXHTML==='function'?areaBossSpriteFXHTML(e):''}${typeof enemyDamageNumbersHTML==='function'?enemyDamageNumbersHTML(e):''}${typeof warriorEnemyHTML==='function'?warriorEnemyHTML(e):''}${typeof bloodRageEnemyHTML==='function'?bloodRageEnemyHTML(e):''}${typeof mageEnemyVFXHTML==='function'?mageEnemyVFXHTML(e):''}${typeof mageFireEventsHTML==='function'?mageFireEventsHTML(e):''}${typeof mageSchoolEnemyHTML==='function'?mageSchoolEnemyHTML(e):''}${typeof mageReplayEnemyHTML==='function'?mageReplayEnemyHTML(e):''}</button>${active?cardTargetFeedbackHTML(targetHit):''}${active&&!(typeof warriorExecutionPending==='function'&&warriorExecutionPending(e))&&(targetHit?targetHit.newBreak:m?.isBreak)?breakFeedbackHTML():''}<button class="enemy-label" onclick="selectEnemy(${e.id})" ${e.hp<=0||busy||sceneMotion?'disabled':''} aria-pressed="${s.targetEnemyId===e.id}" aria-label="${e.name}，生命 ${e.trainingDummy?'無限':e.hp+'/'+e.max}，${e.trait||'普通攻擊'}"><b>${enemyFieldRank(e)!=='普通'?'<span class="enemy-rank-marker">'+enemyFieldRank(e)+'</span>':''}${e.name}</b>${typeof regionEnemyInfo==='function'?regionEnemyInfo(e):''}<span class="enemy-action">${e.trainingDummy?'訓練假人 · 不主動攻擊':e.hp<=0?'已擊敗':typeof regionSkillIntent==='function'&&regionSkillIntent(e)?regionSkillIntent(e):e.charging?'⚠ 蓄力：下次全隊大招':e.broken?'失衡':e.aoe?'全隊 '+e.intent+' 傷害':enemyTargetName(e)+' ← '+e.intent}</span><span class="auto-gauge enemy-gauge">${actionGaugeFillHTML('enemy-auto-ready-'+e.id,enemyActionGaugeProgress(e))}</span>${lightningMarkHTML(e)}${e.trainingDummy?'<span class="training-infinite-hp" aria-label="無限生命">∞ 無限生命</span>':healthGaugeHTML('enemy:'+s.floor+':'+e.id,e.hp,e.max)}<small>${e.trainingDummy?'∞':e.hp+' / '+e.max} HP · ${s.targetEnemyId===e.id?'目標':'點選'}</small></button>${typeof areaBossPanelHTML==='function'?areaBossPanelHTML(e):''}</div>`}).join('')}</div>`}
-function monsterBattleGuide(){return '<h3>怪物機制與目標</h3><p>各章十五關，包含章中小首領與章末首領。所有敵人在戰場共同顯示；首領半血觸發一次階段轉換，每第 4 次行動蓄力大招，下次行動攻擊全隊。破盾、暈眩或凍結會取消蓄力；冰霜與堡壘首領重整護盾，亡骨／赤焰／燼龍首領召喚援軍。</p><p>點選敵方隊伍中的存活怪物，指定全隊普攻與單體卡牌目標。每隻怪物獨立累積異常狀態、護盾與攻擊時間；全數倒下才發放一次戰利品。地精弓箭手快速射擊，薩滿治療其他地精，炸彈客倒下時全隊爆炸；地精王最多召喚兩隻援軍，半血後狂暴。史萊姆分裂成兩隻不再分裂的小史萊姆。骷髏法師每第 3 次行動可復活一名衛兵，每名衛兵只復活一次。吸血鬼回復實際扣血傷害的一半，護甲與防禦可壓制吸血。治療、召喚與復活會取代該次攻擊，暈眩／失衡可阻止行動。</p>'}
+function enemyActionText(e,bossIntent=strategicBossIntent(e)){
+ if(e.trainingDummy)return '訓練假人 · 不主動攻擊';
+ if(e.hp<=0)return '已擊敗';
+ const regionalIntent=typeof regionSkillIntent==='function'?regionSkillIntent(e):'';
+ if(regionalIntent)return regionalIntent;
+ if(bossIntent)return bossIntent;
+ if(e.charging)return '⚠ 蓄力：下次全隊大招';
+ if(e.broken)return '失衡';
+ return e.aoe?'全隊 '+e.intent+' 傷害':enemyTargetName(e)+' ← '+e.intent;
+}
+function enemyFormationHTML(){const enemies=enemyRoster().filter(e=>!e.areaPart).filter(e=>e.hp>0||(e.areaBossId&&enemyRoster().some(p=>p.areaOwnerId===e.id&&(p.id===sceneMotion?.enemyId||sceneMotion?.targetHits?.some(h=>h.id===p.id))))||(typeof warriorVFXTargetsEnemy==='function'&&warriorVFXTargetsEnemy(e.id))||(typeof rangerVFXTargetsEnemy==='function'&&rangerVFXTargetsEnemy(e.id))||(typeof mageReplayTargetsEnemy==='function'&&mageReplayTargetsEnemy(e.id))||(typeof enemyDamageNumberActive==='function'&&enemyDamageNumberActive(e.id))||(typeof mageFireEventTargetsEnemy==='function'&&mageFireEventTargetsEnemy(e.id))||(typeof mageSchoolEventTargetsEnemy==='function'&&mageSchoolEventTargetsEnemy(e.id))||e.id===sceneMotion?.enemyId||sceneMotion?.targetHits?.some(h=>h.id===e.id));return `<div class="enemy-formation ${enemies.length===1?'single-enemy':'enemy-pack'}" style="--enemy-count:${enemies.length};--enemy-columns:${enemyFieldColumns(enemies)};--boss-battle-columns:${bossBattleColumns(enemies)}" aria-label="敵方隊伍">${enemies.map(unit=>{const e=typeof warriorExecutionEnemyView==='function'?warriorExecutionEnemyView(unit):unit;const m=sceneMotion,targetHit=m?.targetHits?.find(h=>h.id===e.id),active=m?.enemyId===e.id||!!targetHit,hit=active&&m?.kind==='attack'&&(targetHit?targetHit.damage:m.damage),attack=active&&m?.kind==='hurt',crit=active?(targetHit?.criticalHits??m?.criticalHits??0):0,bossIntent=strategicBossIntent(e);return `<div class="opponent field-enemy ${s.targetEnemyId===e.id?'targeted':''} ${e.hp<=0?'corpse':''} ${hit?'enemy-hit':''} ${attack?'enemy-attack':''}" data-enemy-id="${e.id}" data-execution-target="${typeof warriorExecutionTargets==='function'&&warriorExecutionTargets(e)}" data-rank="${enemyFieldRank(e)}" data-boss-zoom="${bossBattleZoom(e)}" style="--boss-battle-zoom:${bossBattleZoom(e)};--boss-frame-span:${bossBattleFrameSpan(e)};--field-scale:${enemyFieldScale(e)};--field-occupied:${enemyFieldOccupied(e)};--enemy-head-room:${enemyFieldHeadRoom(e)}px"><div class="enemy-overhead"><div class="shield ${e.broken?'broken':''}" aria-label="${e.broken?'BREAK 破韌，受到傷害 ×1.5':'弱點護甲 '+e.shield+'/'+e.shieldMax+'，命中弱點可削減'}"><span class="${e.broken?'break-shield-label':'armor-shield-label'}">${e.broken?ailmentIconHTML('break','break-shield-icon')+'BREAK':enemyArmorIconHTML()+'<b class="enemy-armor-value">'+e.shield+'</b>'}</span><small>${e.broken?'傷害 ×1.5':'護甲'}</small></div><div class="weaknesses">${weaknessHTML(e)}</div></div><button class="enemy-sprite-target" onclick="selectEnemy(${e.id})" ${e.hp<=0||busy||sceneMotion?'disabled':''} aria-label="選取${e.name}${ailmentSummary(e,'enemy')?'，'+ailmentSummary(e,'enemy'):''}">${enemySpriteHTML(e,'field')}${typeof areaBossSpriteFXHTML==='function'?areaBossSpriteFXHTML(e):''}${typeof enemyDamageNumbersHTML==='function'?enemyDamageNumbersHTML(e):''}${typeof warriorEnemyHTML==='function'?warriorEnemyHTML(e):''}${typeof bloodRageEnemyHTML==='function'?bloodRageEnemyHTML(e):''}${typeof mageEnemyVFXHTML==='function'?mageEnemyVFXHTML(e):''}${typeof mageFireEventsHTML==='function'?mageFireEventsHTML(e):''}${typeof mageSchoolEnemyHTML==='function'?mageSchoolEnemyHTML(e):''}${typeof mageReplayEnemyHTML==='function'?mageReplayEnemyHTML(e):''}</button>${active?cardTargetFeedbackHTML(targetHit):''}${active&&!(typeof warriorExecutionPending==='function'&&warriorExecutionPending(e))&&(targetHit?targetHit.newBreak:m?.isBreak)?breakFeedbackHTML():''}<button class="enemy-label" onclick="selectEnemy(${e.id})" ${e.hp<=0||busy||sceneMotion?'disabled':''} aria-pressed="${s.targetEnemyId===e.id}"${bossIntent?` aria-describedby="enemy-intent-${e.id}"`: ''} aria-label="${e.name}，生命 ${e.trainingDummy?'無限':e.hp+'/'+e.max}，${e.trait||'普通攻擊'}"><b>${enemyFieldRank(e)!=='普通'?'<span class="enemy-rank-marker">'+enemyFieldRank(e)+'</span>':''}${e.name}</b>${typeof regionEnemyInfo==='function'?regionEnemyInfo(e):''}<span class="enemy-action" id="enemy-intent-${e.id}"${bossIntent?' data-boss-charge':''}>${enemyActionText(e,bossIntent)}</span><span class="auto-gauge enemy-gauge">${actionGaugeFillHTML('enemy-auto-ready-'+e.id,enemyActionGaugeProgress(e))}</span>${lightningMarkHTML(e)}${e.trainingDummy?'<span class="training-infinite-hp" aria-label="無限生命">∞ 無限生命</span>':healthGaugeHTML('enemy:'+s.floor+':'+e.id,e.hp,e.max)}<small>${e.trainingDummy?'∞':e.hp+' / '+e.max} HP · ${s.targetEnemyId===e.id?'目標':'點選'}</small></button>${typeof areaBossPanelHTML==='function'?areaBossPanelHTML(e):''}</div>`}).join('')}</div>`}
+function monsterBattleGuide(){return '<h3>怪物機制與目標</h3><p>各章十五關，包含章中小首領與章末首領。所有敵人在戰場共同顯示；首領半血觸發一次階段轉換，各首領有專屬技能與蓄力週期，預警會顯示剩餘秒數與攻擊範圍。燼龍王在 25% 生命時進入終焉階段。破盾、暈眩或凍結會取消蓄力；冰霜與堡壘首領重整護盾，亡骨／赤焰／燼龍首領召喚援軍。</p><p>點選敵方隊伍中的存活怪物，指定全隊普攻與單體卡牌目標。每隻怪物獨立累積異常狀態、護盾與攻擊時間；全數倒下才發放一次戰利品。地精弓箭手快速射擊，薩滿治療其他地精，炸彈客倒下時全隊爆炸；地精王最多召喚兩隻援軍，半血後狂暴。史萊姆分裂成兩隻不再分裂的小史萊姆。骷髏法師每第 3 次行動可復活一名衛兵，每名衛兵只復活一次。吸血鬼回復實際扣血傷害的一半，護甲與防禦可壓制吸血。治療、召喚與復活會取代該次攻擊，暈眩／失衡可阻止行動。</p>'}
 
-function applyMonsterOnHit(e,p,actual){if(actual<=0||p.hp<=0)return;const now=s.auto.clock,st=p.monsterStatus??={};
+function applyMonsterOnHit(e,p,actual,bossBurn=false){if(actual<=0||p.hp<=0)return;const now=s.auto.clock,st=p.monsterStatus??={};
  if(typeof regionMonsterOnHit==='function')regionMonsterOnHit(e,p,actual);
  if(e.control&&((e.attackCount||0)+1)%(e.controlEvery||1)===0)applyHeroControl(p,e.control,e.controlDuration||1000);
- if(e.mechanic==='venom'||e.mechanic==='scorch'){const key=e.mechanic==='venom'?'poison':'burn',duration=key==='poison'?4000:3000;if(!(st[key+'Until']>now))st[key+'At']=now+1000;st[key+'Until']=now+duration;st[key+'Damage']=key==='poison'?1:2;monsterMessage(HEROES[p.id].name+'受到'+(key==='poison'?'中毒':'灼燒')+'！護甲能抵消後續傷害。')}
+ if(e.mechanic==='venom'||e.mechanic==='scorch'||bossBurn){const key=e.mechanic==='venom'?'poison':'burn',duration=key==='poison'?4000:3000;if(!(st[key+'Until']>now))st[key+'At']=now+1000;st[key+'Until']=now+duration;st[key+'Damage']=key==='poison'?1:2;monsterMessage(HEROES[p.id].name+'受到'+(key==='poison'?'中毒':'灼燒')+'！護甲能抵消後續傷害。')}
  if(e.mechanic==='chill'){const before=heroInterval(p.id);st.chillUntil=now+4000;const after=heroInterval(p.id);s.auto.heroAt[p.id]=now+Math.max(0,s.auto.heroAt[p.id]-now)*after/before;monsterMessage(HEROES[p.id].name+'霜寒：普攻間隔 +20%，持續 4 秒。')}
 }
 function tickPartyAilments(){let changed=false;const now=s.auto.clock;for(const p of s.party){const st=p.monsterStatus;if(!st)continue;for(const key of ['poison','burn']){if(p.hp>0&&st[key+'Until']>=now&&st[key+'At']<=now){st[key+'At']+=1000;const hit=hurtByMonster(p,st[key+'Damage'],false,key==='poison'?'中毒':'灼燒');log(HEROES[p.id].name+(key==='poison'?'中毒':'灼燒')+'，承受 '+hit.actual+' 傷害。');changed=true}if(st[key+'Until']<now){delete st[key+'Until'];delete st[key+'At'];delete st[key+'Damage'];changed=true}}

@@ -21,3 +21,4 @@ w.run('for(const e of livingEnemies())e.status.stunUntil=2000');assert.equal(w.r
 w=battle();w.run("selState().charge={key:'sel_charge',started:0,due:100,shield:0,enemyId:s.enemy.id};s.auto.clock=100;tickAbilities()");assert.equal(w.run('!!selState().charge'),false);
 w=battle();w.run("selState().charge={key:'sel_charge',started:0,due:5000,shield:0};selHero().monsterStatus={stunUntil:1000};tickAbilities()");assert.equal(w.run('!!selState().charge'),false);
 console.log('PASS P1: fixed formation, old formation recovery, charge scheduling/completion/interruption, freeze/stun expiry');
+require('./boss-strategy.test.cjs');

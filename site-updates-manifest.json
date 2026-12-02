@@ -65,7 +65,7 @@
     {
       "path": "index.html",
       "bytes": 15235,
-      "sha256": "e99b4930cfd1cb32ba5d41d1dcb6b7328ca818bc97c5e1136f308a754b8566d9"
+      "sha256": "6e18d31ab6d18a798dd823c1b1939972113c80e05623b84bff23479464596e69"
     },
     {
       "path": "swordsman-actions-v2.js",
@@ -224,8 +224,8 @@
     },
     {
       "path": "monsters.js",
-      "bytes": 30799,
-      "sha256": "ad458bef7c299ecba683108b444121d476a0b98ca074516854c5f7eaf30624b3"
+      "bytes": 34149,
+      "sha256": "0c620a2d6817e641cb3a0bfa1fd4e4ec7bb417ef0597078f03a0d85922290595"
     },
     {
       "path": "knight-five-actions.js",
@@ -439,13 +439,13 @@
     },
     {
       "path": "combat.js",
-      "bytes": 34422,
-      "sha256": "da85cf4f86de30cb8939c153e5596435221230cee201c030203c0e46114bc722"
+      "bytes": 34590,
+      "sha256": "f5a4052922100b29b8a984559a18fbe8abcb37d2eaab84195d8d758fc5667f28"
     },
     {
       "path": "battle-depth.css",
-      "bytes": 7917,
-      "sha256": "48b02626e16c927a24811656715c28b16d4de31f53b7f9eab743ed842f8eca19"
+      "bytes": 8688,
+      "sha256": "f270a7e91fdef9f49f6a2230938214353c0825adcaa41ae6b9352f0e7ce464ba"
     },
     {
       "path": "elemental-hair-frames.js",
@@ -594,7 +594,7 @@
     }
   ],
   "siteFileCount": 1427,
-  "siteBytes": 292814916,
+  "siteBytes": 292819976,
   "actions": [
     "idle",
     "attack",
@@ -618,8 +618,8 @@
   "sourceCommit": "844bae386cd2038711e79545f1314d7e4a2ff206",
   "stylesheetBundle": {
     "path": "ember-styles.css",
-    "bytes": 503368,
-    "sha256": "f889370c048d802e720e5165aa3abeba655222d2da25f896913d96a0a28bc493",
+    "bytes": 504139,
+    "sha256": "6ca6cb152e5313e1ffd6c2da1e9294fe8ccebbb7d0a2b7e4415932a37aa9d799",
     "sources": [
       "style.css",
       "battle-layout.css",

@@ -27,6 +27,18 @@
  #combat-workspace[data-mode="battle"] [data-battle-depth="true"] .depth-hud-dock>:is(.actor-hud,.enemy-label){grid-column:span var(--hud-span,4);width:100%!important;box-sizing:border-box}
  #combat-workspace[data-mode="battle"] [data-battle-depth="true"] .depth-hud-dock>.enemy-label{display:grid;grid-template-rows:14px 3px 8px;gap:2px;padding:2px!important}
  #combat-workspace[data-mode="battle"] [data-battle-depth="true"] .depth-hud-dock>.enemy-label>:is(.enemy-action,.region-enemy-info,.lightning-mark){display:none}
+ #combat-workspace[data-mode="battle"] [data-battle-depth="true"] .depth-hud-dock>.enemy-label:has(>.enemy-action[data-boss-charge]){
+  grid-template-rows:10px 21px 3px;gap:0;padding:0 2px!important
+ }
+ #combat-workspace[data-mode="battle"] [data-battle-depth="true"] .depth-hud-dock>.enemy-label:has(>.enemy-action[data-boss-charge])>:is(.enemy-gauge,small){
+  display:none
+ }
+ #combat-workspace[data-mode="battle"] [data-battle-depth="true"] .depth-hud-dock>.enemy-label:has(>.enemy-action[data-boss-charge])>.health-ui{
+  height:3px;min-height:0;overflow:hidden
+ }
+ #combat-workspace[data-mode="battle"] [data-battle-depth="true"] .depth-hud-dock>.enemy-label>.enemy-action[data-boss-charge]{
+  display:block;font-size:9px;line-height:10px;max-height:21px;margin:0
+ }
  #combat-workspace[data-mode="battle"] [data-battle-depth="true"] .depth-hud-dock>.enemy-label .health-ui{margin:0 auto}
 }
 
