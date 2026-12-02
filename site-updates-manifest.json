@@ -65,7 +65,7 @@
     {
       "path": "index.html",
       "bytes": 15235,
-      "sha256": "e99b4930cfd1cb32ba5d41d1dcb6b7328ca818bc97c5e1136f308a754b8566d9"
+      "sha256": "d18648bab75724fc7865e17f306e131fe3070f50d2dfacd8ab847c5c80aba300"
     },
     {
       "path": "swordsman-actions-v2.js",
@@ -224,8 +224,8 @@
     },
     {
       "path": "monsters.js",
-      "bytes": 30799,
-      "sha256": "ad458bef7c299ecba683108b444121d476a0b98ca074516854c5f7eaf30624b3"
+      "bytes": 33963,
+      "sha256": "476fa1f2bc8d356d85e74142442dcceb71dc65da3230c4d49a8437dd70d0e7a9"
     },
     {
       "path": "knight-five-actions.js",
@@ -439,8 +439,8 @@
     },
     {
       "path": "combat.js",
-      "bytes": 34422,
-      "sha256": "da85cf4f86de30cb8939c153e5596435221230cee201c030203c0e46114bc722"
+      "bytes": 34643,
+      "sha256": "5f0338d481610dfe4767e068c6d440dd804de0bcd369d8d3e192a019c1cf1969"
     },
     {
       "path": "battle-depth.css",
@@ -594,7 +594,7 @@
     }
   ],
   "siteFileCount": 1427,
-  "siteBytes": 292814916,
+  "siteBytes": 292818301,
   "actions": [
     "idle",
     "attack",
